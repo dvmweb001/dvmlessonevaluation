@@ -105,38 +105,66 @@
   </div>
 
   <script>
+    // Ordered list of fields with their display labels and query-param keys
+    const FIELD_DEFINITIONS = [
+      { label: "STUDENT'S NAME:", key: "name", fallback: "" },
+      { label: "LESSON DATE:", key: "lesson_date", fallback: "" },
+      { label: "TIME STARTED:", key: "time_started", fallback: "" },
+      { label: "TIME ENDED:", key: "time_ended", fallback: "" },
+      { label: "BOOK MATERIAL:", key: "book_material", fallback: "" },
+      { label: "MISPRONOUNCED WORD:", key: "mispronounced_word_1", fallback: "" },
+      { label: "TRANSLATED WORD:", key: "translated_word_1", fallback: "" },
+      { label: "MISPRONOUNCED WORD:", key: "mispronounced_word_2", fallback: "" },
+      { label: "TRANSLATED WORD:", key: "translated_word_2", fallback: "" },
+      { label: "GENERAL ASSESSMENT:", key: "general_assessment", fallback: "" },
+      { label: "FEEDBACK:", key: "feedback", fallback: "" },
+      { label: "SUGGESTIONS:", key: "suggestions", fallback: "" }
+    ];
+
+    // Get a value from params, trying the exact key first, then case-insensitive match
+    function getParamValue(params, key) {
+      if (params.has(key)) return params.get(key);
+      for (const [k, v] of params.entries()) {
+        if (k.toLowerCase() === key.toLowerCase()) return v;
+      }
+      return "";
+    }
+
     function getQueryParams() {
       const params = new URLSearchParams(window.location.search);
       let resultHTML = "";
-      params.forEach((value, key) => {
-        let formattedKey = key.replace(/_/g, ' ');
+
+      FIELD_DEFINITIONS.forEach(field => {
+        const value = getParamValue(params, field.key);
+        const lowerLabel = field.label.toLowerCase();
         let rowClass = "";
 
-        if (formattedKey.toLowerCase().includes("incorrect")) {
+        if (lowerLabel.includes("mispronounced")) {
           rowClass = "incorrect";
-        } else if (formattedKey.toLowerCase().includes("correct")) {
+        } else if (lowerLabel.includes("translated")) {
           rowClass = "correct";
-        } else if (formattedKey.toLowerCase().includes("general assessment")) {
+        } else if (lowerLabel.includes("general assessment")) {
           rowClass = "general-assessment";
-        } else if (formattedKey.toLowerCase().includes("feedback")) {
+        } else if (lowerLabel.includes("feedback")) {
           rowClass = "feedback";
-        } else if (formattedKey.toLowerCase().includes("suggestion")) {
+        } else if (lowerLabel.includes("suggestion")) {
           rowClass = "suggestion";
         }
 
-        resultHTML += `<tr><td class="${rowClass}">${formattedKey}</td><td class="${rowClass}">${value}</td></tr>`;
+        resultHTML += `<tr><td class="${rowClass}">${field.label}</td><td class="${rowClass}">${value}</td></tr>`;
       });
+
       document.getElementById("result-table").innerHTML = resultHTML;
     }
-    
+
     function editResults() {
       window.history.back();
     }
-    
+
     function exportAsPNG() {
       const params = new URLSearchParams(window.location.search);
-      let studentName = params.get("name") || "student";
-      studentName = studentName.replace(/\s+/g, "_"); // Replace spaces with underscores
+      let studentName = getParamValue(params, "name") || "student";
+      studentName = studentName.replace(/\s+/g, "_");
 
       const now = new Date();
       const date = now.toLocaleDateString("en-US", { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, "");
@@ -155,21 +183,15 @@
     function copyAsText() {
       const params = new URLSearchParams(window.location.search);
       const lines = [];
-      
-      // Build a paragraph-style text from the same query parameters
-      params.forEach((value, key) => {
-        const formattedKey = key.replace(/_/g, ' ');
-        lines.push(`${formattedKey}: ${value}`);
+
+      FIELD_DEFINITIONS.forEach(field => {
+        const value = getParamValue(params, field.key);
+        lines.push(`${field.label} ${value}`);
       });
 
-      if (lines.length === 0) {
-        lines.push("No evaluation data available.");
-      }
-
       const paragraphText = lines.join("\n");
-      
+
       navigator.clipboard.writeText(paragraphText).then(() => {
-        // Optional: show temporary feedback on the button
         const copyBtn = document.querySelector('.copy-button');
         const originalText = copyBtn.textContent;
         copyBtn.textContent = 'Copied!';
@@ -181,7 +203,7 @@
         alert('Could not copy to clipboard. Your browser may not support this feature.');
       });
     }
-    
+
     window.onload = getQueryParams;
   </script>
 </body>
