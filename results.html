@@ -42,6 +42,8 @@
       display: flex;
       justify-content: space-between;
       margin-top: 15px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     button {
       padding: 8px 16px;
@@ -57,6 +59,13 @@
     .export-button {
       background-color: #4CAF50;
       color: white;
+    }
+    .copy-button {
+      background-color: #9C27B0;
+      color: white;
+    }
+    .copy-button:hover {
+      background-color: #7B1FA2;
     }
     .incorrect {
       color: red;
@@ -91,6 +100,7 @@
     <div class="button-group">
       <button class="edit-button" onclick="editResults()">Edit</button>
       <button class="export-button" onclick="exportAsPNG()">Export as PNG</button>
+      <button class="copy-button" onclick="copyAsText()">Copy</button>
     </div>
   </div>
 
@@ -139,6 +149,36 @@
         link.download = fileName;
         link.href = canvas.toDataURL();
         link.click();
+      });
+    }
+
+    function copyAsText() {
+      const params = new URLSearchParams(window.location.search);
+      const lines = [];
+      
+      // Build a paragraph-style text from the same query parameters
+      params.forEach((value, key) => {
+        const formattedKey = key.replace(/_/g, ' ');
+        lines.push(`${formattedKey}: ${value}`);
+      });
+
+      if (lines.length === 0) {
+        lines.push("No evaluation data available.");
+      }
+
+      const paragraphText = lines.join("\n");
+      
+      navigator.clipboard.writeText(paragraphText).then(() => {
+        // Optional: show temporary feedback on the button
+        const copyBtn = document.querySelector('.copy-button');
+        const originalText = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = originalText;
+        }, 1500);
+      }).catch(err => {
+        console.error('Failed to copy text: ', err);
+        alert('Could not copy to clipboard. Your browser may not support this feature.');
       });
     }
     
