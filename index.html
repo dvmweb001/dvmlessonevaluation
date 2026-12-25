@@ -87,7 +87,14 @@
   <div class="container">
     <form id="lesson-form" action="results.html" method="GET">
       <label>Student's Name</label>
-      <input type="text" name="STUDENT'S NAME" required>
+      <input type="text" id="student-name" name="STUDENT'S NAME" required>
+
+      <label>Student Status</label>
+      <select id="student-status" name="STUDENT STATUS" required>
+        <option value="">-- Select Status --</option>
+        <option value="NEW STUDENT">NEW STUDENT</option>
+        <option value="REPEATING STUDENT">REPEATING STUDENT</option>
+      </select>
 
       <label>Date</label>
       <input type="date" name="LESSON DATE" required>
@@ -109,7 +116,14 @@
         <option value="Oxford Discover">Oxford Discover</option>
         <option value="Wonder Skills Reading">Wonder Skills Reading</option>
         <option value="Free Talk/Talking Class">Free Talk/Talking Class</option>
+        <option value="Others">Others</option>
       </select>
+
+      <!-- Others: custom book input -->
+      <div id="others-options" class="hidden">
+        <label>Please specify the book/material</label>
+        <input type="text" id="others-book" name="OTHERS BOOK MATERIAL" placeholder="Enter book/material name">
+      </div>
 
       <!-- Book-Specific Options -->
       <div id="51talk-options" class="hidden">
@@ -273,7 +287,7 @@
       <textarea name="FEEDBACK" rows="3"></textarea>
 
       <label>Suggestions</label>
-      <textarea name="SUGGESTIONS" rows="3"></textarea>
+      <textarea id="suggestions" name="SUGGESTIONS" rows="3"></textarea>
 
       <!-- Buttons -->
       <div class="button-group">
@@ -342,6 +356,7 @@
       const oxfordOptions = document.getElementById("oxford-options");
       const wonderOptions = document.getElementById("wonder-options");
       const freetalkOptions = document.getElementById("freetalk-options");
+      const othersOptions = document.getElementById("others-options");
 
       bookSelect.addEventListener("change", () => {
         const selectedBook = bookSelect.value;
@@ -354,6 +369,7 @@
         oxfordOptions.classList.add("hidden");
         wonderOptions.classList.add("hidden");
         freetalkOptions.classList.add("hidden");
+        othersOptions.classList.add("hidden");
 
         // Show the selected book's options
         if (selectedBook === "51Talk Classic English Junior") {
@@ -374,6 +390,8 @@
           populateWonderLessons();
         } else if (selectedBook === "Free Talk/Talking Class") {
           freetalkOptions.classList.remove("hidden");
+        } else if (selectedBook === "Others") {
+          othersOptions.classList.remove("hidden");
         }
       });
     }
@@ -398,6 +416,30 @@
         <td><input type="text" name="CORRECT SENTENCE"></td>
       `;
       table.appendChild(newRow);
+    }
+
+    // Fold the typed custom book name into BOOK MATERIAL before submitting.
+    // Returns false (and blocks submit) if "Others" is selected but the input is blank.
+    function applyOthersBook() {
+      const bookSelect = document.getElementById("book-select");
+      const othersBook = document.getElementById("others-book");
+
+      if (bookSelect.value === "Others") {
+        const customValue = othersBook.value.trim();
+        if (!customValue) {
+          alert("Please specify the book/material name.");
+          othersBook.focus();
+          return false;
+        }
+        // Add a temporary option carrying the real name and select it,
+        // so the submitted BOOK MATERIAL value is the actual typed name.
+        const tempOption = document.createElement("option");
+        tempOption.value = customValue;
+        tempOption.textContent = customValue;
+        tempOption.selected = true;
+        bookSelect.appendChild(tempOption);
+      }
+      return true;
     }
 
     // Function to disable hidden form fields before submission
@@ -428,6 +470,26 @@
       }
     }
 
+    // Function to update the Suggestions textarea based on student status and name
+    function updateSuggestion() {
+      const status = document.getElementById("student-status").value;
+      const name = document.getElementById("student-name").value.trim();
+      const suggestions = document.getElementById("suggestions");
+
+      // Use a friendly placeholder if name is empty
+      const studentName = name || "{student's name}";
+
+      if (status === "NEW STUDENT") {
+        suggestions.value =
+          `To help ${studentName} build strong momentum and confidence in class, we recommend scheduling two to three lessons per week. This consistent practice will accelerate ${studentName}'s progress and make learning more enjoyable and rewarding.`;
+      } else if (status === "REPEATING STUDENT") {
+        suggestions.value =
+          `To keep ${studentName}'s excellent progress going, we recommend maintaining two to three lessons per week. This steady rhythm will help ${studentName} continue to shine and build on the great performance we have already seen in class.`;
+      } else {
+        suggestions.value = "";
+      }
+    }
+
     // Initialize the form
     function initializeForm() {
       handleBookSelection();
@@ -436,9 +498,32 @@
       document.getElementById("add-more-words").addEventListener("click", addMoreWords);
       document.getElementById("add-more-sentences").addEventListener("click", addMoreSentences);
 
-      // Disable hidden fields before form submission
+      // Handle submission: validate "Others" book, then disable hidden fields
       const form = document.getElementById("lesson-form");
-      form.addEventListener("submit", disableHiddenFields);
+      form.addEventListener("submit", (e) => {
+        if (!applyOthersBook()) {
+          e.preventDefault(); // stop submission when custom book name is missing
+          return;
+        }
+        disableHiddenFields();
+      });
+
+      // Update suggestion when status or name changes
+      document.getElementById("student-status").addEventListener("change", updateSuggestion);
+      document.getElementById("student-name").addEventListener("input", updateSuggestion);
+
+      // If the form is reset, restore the dropdown and clear the custom book input
+      form.addEventListener("reset", () => {
+        // Remove any temporary "Others" option added during a previous submit
+        const bookSelect = document.getElementById("book-select");
+        Array.from(bookSelect.options).forEach((opt) => {
+          if (opt.dataset.temp === "true") opt.remove();
+        });
+        bookSelect.value = "";
+        document.getElementById("others-book").value = "";
+        document.getElementById("others-options").classList.add("hidden");
+        document.getElementById("suggestions").value = "";
+      });
     }
 
     // Call the initialize function when the page loads
