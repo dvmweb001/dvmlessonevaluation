@@ -121,11 +121,16 @@
       { label: "SUGGESTIONS:", key: "suggestions", fallback: "" }
     ];
 
-    // Get a value from params, trying the exact key first, then case-insensitive match
+    // Normalize a key: lowercase, strip spaces, underscores, hyphens
+    function normalizeKey(k) {
+      return k.toLowerCase().replace(/[\s_\-]/g, "");
+    }
+
+    // Get a value from params, matching keys regardless of case/spaces/underscores/hyphens
     function getParamValue(params, key) {
-      if (params.has(key)) return params.get(key);
+      const target = normalizeKey(key);
       for (const [k, v] of params.entries()) {
-        if (k.toLowerCase() === key.toLowerCase()) return v;
+        if (normalizeKey(k) === target) return v;
       }
       return "";
     }
